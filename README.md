@@ -1,6 +1,10 @@
 # CodeT5 for Masked Conditional Statement Generation
 
-**CSCI 420 assignment · Spring 2025 · Python code generation**
+**CSCI 420: Gen AI in Software Development**
+
+**Spring 2025**
+
+**Python Code Generation**
 
 This project fine-tunes **CodeT5-small**, a pretrained encoder–decoder Transformer, to generate missing `if` statements in source code. Given a Python method with a conditional line replaced by `<mask>`, the model predicts the missing line. The project uses code data from the CodeXGLUE assignment materials, preprocessing scripts, Hugging Face training, and held-out generated-code comparisons.
 
