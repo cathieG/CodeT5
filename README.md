@@ -1,6 +1,7 @@
 # CodeT5 for Masked Conditional Statement Generation
 
-**CSCI 420: Generative AI for Software Development   Spring 2025**  
+**CSCI 420: Generative AI for Software Development
+**Date: Spring 2025**  
 **Python Code Generation · Transformer · Fine-Tuning**  
 **Contributors:** Cathy Gao and Joshua Vasquez
 
