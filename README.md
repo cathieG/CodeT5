@@ -1,60 +1,80 @@
 # CodeT5 for Masked Conditional Statement Generation
 
-**CSCI 420: Gen AI in Software Development**
+**CSCI 420: Generative AI for Software Development   Spring 2025**  
+**Python Code Generation · Transformer · Fine-Tuning**  
+**Contributors:** Cathy Gao and Joshua Vasquez
 
-**Spring 2025**
+## Overview
 
-**Python Code Generation**
+This project explores whether a pretrained code language model can reconstruct missing conditional statements in Python functions. We fine-tuned **[CodeT5-small](https://huggingface.co/Salesforce/codet5-small)**, an encoder–decoder Transformer, to predict an `if` statement given the surrounding code with that statement replaced by `<mask>`.
 
-This project fine-tunes **CodeT5-small**, a pretrained encoder–decoder Transformer, to generate missing `if` statements in source code. Given a Python method with a conditional line replaced by `<mask>`, the model predicts the missing line. The project uses code data from the CodeXGLUE assignment materials, preprocessing scripts, Hugging Face training, and held-out generated-code comparisons.
+Using a professor-provided dataset, we built a pipeline for preparing masked code, fine-tuning CodeT5, and evaluating generated statements against their original references. The project investigates both the promise of pretrained models for code completion and the difficulty of evaluating generated code beyond surface-level text similarity.
 
 ## How it works
 
 ```text
-Python method + masked if-statement
-          ↓
-     Tokenization
-          ↓
-   CodeT5-small fine-tuning
-          ↓
-Predicted conditional statement
-          ↓
-Exact-match and code-similarity evaluation
+Python function
+      ↓
+Replace the target if-statement with <mask>
+      ↓
+Flatten and tokenize the code
+      ↓
+Fine-tune CodeT5-small
+      ↓
+Generate the missing if-statement
+      ↓
+Compare the prediction with the reference
 ```
 
-The public repository includes the original [assignment report](CSCI_420_Assignment2_Report.pdf), [Colab notebooks](colab/), and [saved predictions](testset-results.csv). The notebooks and archived predictions document the **2025 submission**; the command-line scripts provide a more consistent way to run the same *kind* of task. Running those scripts constitutes a **new experiment** and does not reproduce or replace the historical results automatically.
+## Implementation
 
-## Recorded results
+**Dataset preparation.** The assignment provided **50,000 training examples**, **5,000 validation examples**, and **5,000 test examples**. We replaced target conditional statements with `<mask>`, flattened the surrounding code, and tokenized the input and target statements using the CodeT5 tokenizer.
 
-The saved [`testset-results.csv`](testset-results.csv) contains **5,000 test rows**, of which **1,492 (29.84%)** are marked as exact text matches. Exact match requires the generated conditional line to equal the reference line character-for-character.
+**Model fine-tuning.** We used Hugging Face Transformers to fine-tune `Salesforce/codet5-small`, with a training batch size of **32**, evaluation batch size of **64**, and learning rate of **5 × 10⁻⁵**. The reported experiment selected the model with the lowest evaluation loss, using early stopping with patience of two epochs. The original report states that the lowest evaluation loss was obtained after **seven epochs**.
 
-The original notebook computed CodeBLEU using `--lang java` despite the test examples containing Python syntax, so the archived CodeBLEU column should **not** be treated as validated Python CodeBLEU. The original per-row BLEU scores were calculated on individual examples and should not be interpreted as a corpus-level BLEU score. These historical files are preserved for transparency.
+**Evaluation.** On the test set, the model generated a conditional statement for each masked Python function. Predictions were compared against their reference statements using exact match, BLEU-4, and CodeBLEU-related outputs. The saved predictions are available in [`testset-results.csv`](testset-results.csv).
 
-## Files
+## Results
 
-| Path | Purpose |
+| Measure | Recorded result |
+| --- | ---: |
+| Best reported evaluation loss | **0.0326343** |
+| Test examples | **5,000** |
+| Exact matches | **1,492** |
+| Exact-match rate | **29.84%** |
+
+The model reproduced the reference conditional statement exactly in approximately **three out of ten** test cases. Exact match is strict: a valid alternative statement still counts as different if its text does not match the reference.
+
+The original report also compares BLEU-4 and CodeBLEU scores. However, the Colab evaluation used a **Java** CodeBLEU setting for **Python** code, so the saved CodeBLEU scores should not be interpreted as validated Python CodeBLEU results. The saved BLEU-4 scores are per-example scores, not a single corpus-level BLEU score.
+
+These findings highlight the distinction between generating similar code and verifying that code has the intended syntax and behavior.
+
+## Repository contents
+
+| Path | Description |
 | --- | --- |
-| `preprocessing.py` | Mask target conditional lines and write processed CSV splits |
-| `model.py` | Fine-tune CodeT5-small and save the best model/tokenizer |
-| `evaluation.py` | Generate predictions from a specified fine-tuned checkpoint |
-| `code_utils.py` | Reusable masking and exact-match helpers |
-| `colab/` | Original Colab notebooks used in the 2025 project |
-| `data/raw/`, `data/processed/` | Assignment data and included processed splits |
-| `testset-results.csv` | Historical test predictions and per-example metrics |
-| `CSCI_420_Assignment2_Report.pdf` | Original course report |
+| [`preprocessing.py`](preprocessing.py) | Creates flattened, masked training, validation, and test examples |
+| [`model.py`](model.py) | Fine-tunes CodeT5-small and saves the selected model |
+| [`evaluation.py`](evaluation.py) | Generates predictions using a saved fine-tuned checkpoint |
+| [`code_utils.py`](code_utils.py) | Shared masking and exact-match utilities |
+| [`colab/`](colab/) | Notebooks used for the original experiment |
+| [`data/raw/`](data/raw/) | Professor-provided assignment data |
+| [`data/processed/`](data/processed/) | Preprocessed data splits available in the repository |
+| [`testset-results.csv`](testset-results.csv) | Original test predictions and recorded metrics |
+| [`CSCI_420_Assignment2_Report.pdf`](CSCI_420_Assignment2_Report.pdf) | Full assignment report and results |
 
 ## Setup and usage
 
-These scripts use Python 3.10+ and a compatible modern PyTorch / Transformers environment. The 2025 Colab notebook is preserved as the original experiment record; package versions here are intended for the cleaned command-line workflow, not as claims about the original environment.
+Use a compatible Python, PyTorch, and Hugging Face Transformers environment. The standalone scripts provide a command-line workflow; the Colab notebooks document the original experiment.
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
 # macOS / Linux: source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-Ensure `data/raw/ft_train.csv`, `ft_valid.csv`, and `ft_test.csv` exist. Run from the repository root:
+From the repository root, ensure the input CSV files are present at `data/raw/ft_train.csv`, `data/raw/ft_valid.csv`, and `data/raw/ft_test.csv`. Then run:
 
 ```bash
 python preprocessing.py
@@ -62,15 +82,12 @@ python model.py --data-dir data/processed --output-dir output_model
 python evaluation.py --checkpoint output_model --test-csv data/processed/flattened_test.csv
 ```
 
-New evaluation outputs are written under `outputs/` and will **not overwrite** the original `testset-results.csv`. To do a short inference smoke test, add `--limit 10` to the evaluation command. Full fine-tuning can require a GPU and significant computation.
+To evaluate only ten examples as a quick inference check, add `--limit 10` to the final command. New evaluation outputs are saved under `outputs/` and do not overwrite the original `testset-results.csv`.
 
-### Important reproducibility notes
+**Reproducibility note:** The original fine-tuned checkpoint is not included. The standalone preprocessing also skips examples when a target conditional statement cannot be found as a complete line; consequently, a new run may use a different number of examples or produce different results from the original Colab experiment. Full fine-tuning may require GPU resources.
 
-- The mask preprocessing uses the original project's line-matching approach. Examples where the target cannot be found as a complete line are now reported and skipped instead of silently creating unmasked inputs. This can change dataset counts versus the original experiment.
-- The cleaned CLI defaults to **seven epochs** as configured in the original Colab notebook. The old standalone `model.py` had ten epochs instead; neither setting alone proves how many epochs actually completed because early stopping was enabled.
-- New evaluation explicitly loads the **fine-tuned checkpoint** and reports exact match plus corpus BLEU where `sacrebleu` is installed. It does **not** silently reuse the original CodeBLEU scores.
-- The historical checkpoint is not included in this repository. Reproducing the exact 2025 model weights or metrics is not guaranteed.
+## Reflection
 
-## Limitations
+This project provided hands-on experience adapting a pretrained Transformer to a code-generation task, preparing specialized training data, and interpreting multiple evaluation metrics. One key lesson is that **text similarity alone does not establish whether generated code is syntactically valid, functionally correct, or semantically equivalent** to the reference.
 
-Text-level agreement is not equivalent to syntactic correctness, program execution, or semantic equivalence. Models can generate a valid alternative condition that differs from the reference, and a close textual match is not necessarily a correct program. CodeBLEU should be computed with Python-specific parsing and the correct evaluator before being used as a headline metric.
+For further methodological details, results, contributor information, and the original AI-tool disclosure, see the [assignment report](CSCI_420_Assignment2_Report.pdf).
